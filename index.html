@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingsmarch Shipping Economics — Allflame 2026-08-08</title>
+<style>
+  :root {
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #ffffff;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --border: rgba(255,255,255,0.10);
+    --accent: #c98500;      /* amber — headings & marks */
+    --blue: #3987e5;        /* series 1 */
+    --orange: #d95926;      /* series 2 */
+    --good: #0ca30c;
+    --bad: #e66767;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    padding: 5vh 7vw;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2.2vh;
+  }
+  .slide.active { display: flex; }
+  .eyebrow {
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: clamp(11px, 1.3vh, 14px);
+    font-weight: 600;
+  }
+  h1 { font-size: clamp(34px, 6.5vh, 64px); font-weight: 750; line-height: 1.08; text-wrap: balance; }
+  h2 { font-size: clamp(24px, 4.6vh, 44px); font-weight: 700; line-height: 1.12; text-wrap: balance; max-width: 26ch; }
+  .sub { color: var(--ink-2); font-size: clamp(15px, 2.1vh, 20px); max-width: 62ch; line-height: 1.5; }
+  .big { font-size: clamp(17px, 2.4vh, 23px); color: var(--ink); max-width: 58ch; line-height: 1.55; }
+  .foot { color: var(--muted); font-size: clamp(12px, 1.6vh, 15px); max-width: 75ch; line-height: 1.45; }
+  strong { color: var(--accent); font-weight: 650; }
+  em { color: var(--ink); font-style: normal; font-weight: 600; }
+
+  table {
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: clamp(13px, 1.9vh, 18px);
+  }
+  th, td { padding: 1.1vh 1.4vw; text-align: right; border-top: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.82em; text-transform: uppercase; letter-spacing: 0.06em; border-top: none; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  td:first-child { color: var(--ink-2); }
+  tr.hl td { background: rgba(201,133,0,0.10); color: var(--ink); }
+  tr.hl td:first-child { color: var(--accent); font-weight: 650; }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+
+  .cols { display: flex; gap: 3vw; align-items: flex-start; flex-wrap: wrap; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 2vh 1.6vw; flex: 1; min-width: 260px;
+  }
+  .card h3 { font-size: clamp(14px, 2vh, 18px); margin-bottom: 1vh; }
+  .card p { color: var(--ink-2); font-size: clamp(13px, 1.8vh, 16px); line-height: 1.5; }
+
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2vh 1.5vw; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .legend { display: flex; gap: 18px; color: var(--ink-2); font-size: clamp(12px,1.7vh,15px); margin-bottom: 1vh; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .legend .a::before { background: var(--blue); } .legend .b::before { background: var(--orange); }
+
+  .nav {
+    position: fixed; bottom: 2.2vh; right: 2.5vw;
+    display: flex; align-items: center; gap: 14px;
+    color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .nav button {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--ink-2); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nav button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+  .nav button:disabled { opacity: 0.35; cursor: default; }
+  .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hint { position: fixed; bottom: 2.2vh; left: 2.5vw; color: var(--muted); font-size: 13px; }
+  body.chroma { background: #00b140 !important; }
+  body.chroma .hint, body.chroma .nav { display: none; }
+  #laser { position: fixed; inset: 0; pointer-events: none; z-index: 50; display: none; }
+  body.laser-on #laser { display: block; }
+  body.laser-on, body.laser-on * { cursor: none !important; }
+  ul.tight { padding-left: 1.2em; display: flex; flex-direction: column; gap: 1.2vh; }
+  ul.tight li { color: var(--ink-2); font-size: clamp(14px, 2vh, 19px); line-height: 1.45; max-width: 60ch; }
+  ul.tight li::marker { color: var(--accent); }
+  a { color: var(--blue); text-decoration: none; }
+  .toc { list-style: none; padding-left: 0; }
+  .toc li { cursor: pointer; padding: 0.4vh 0.6vw; border-radius: 6px; }
+  .toc li:hover { background: var(--surface); color: var(--ink); }
+  .toc li em { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 0.4vw; }
+</style>
+</head>
+<body>
+
+<section class="slide active">
+  <div class="eyebrow">Path of Exile · Allflame League · 2026-08-08</div>
+  <h1>Kingsmarch Shipping Economics</h1>
+  <p class="big">Tattoos vs. runegrafts across all six ports — real exchange prices,
+  community drop weights, measured cycle times, and the full cost of every shipment.</p>
+  <p class="foot">Data: poe.ninja in-game Currency Exchange (executed trades, not stash listings) ·
+  poewiki · two community drop samples (60,940 vendored tattoos; 30,333 runes) · own shipment logs.
+  Full workbook: tattoo-runegraft-prices.xlsx.</p>
+  <p class="foot"><strong>Timestamps in the description.</strong></p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Follow-up · Part 2</div>
+  <h2>Since the last video</h2>
+  <p class="big">Part 1 covered the Kingsmarch basics and the tattoo strategy.
+  It left two things open — and the comments noticed.</p>
+  <div class="cols">
+    <div class="card"><h3>Runegrafts weren't in it</h3>
+      <p>Part 1 didn't touch them. This video prices all 31, applies the community
+      drop weights, and puts the three runegraft ports head-to-head against the
+      tattoo ports.</p></div>
+    <div class="card"><h3>Dust, properly this time</h3>
+      <p>The most-asked question — and last video's explanation was incomplete.
+      This time it gets its own slide: linear 1:1 up to the match point, then
+      logarithmic trail-off, and what that means for how much to send.</p></div>
+    <div class="card"><h3>New: a shipping calculator</h3>
+      <p>A free spreadsheet that pulls fresh prices automatically and tells you
+      the <em>best port to ship to right now</em> — every number in this video,
+      kept live. <strong>Link in the description.</strong></p></div>
+  </div>
+  <p class="foot">Part 1 — Kingsmarch basics &amp; the tattoo strategy: <strong>link in the
+  description</strong>. <strong>These slides and chapter timestamps are in the description
+  too.</strong></p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Contents</div>
+  <h2>Table of contents</h2>
+  <ul class="tight toc">
+    <li data-goto="4"><em>Part 1</em> · Ports and runegraft yield</li>
+    <li data-goto="8"><em>Part 2</em> · Drop weights and scenarios</li>
+    <li data-goto="13"><em>Part 3</em> · Costs and dust</li>
+    <li data-goto="15"><em>Part 4</em> · Results by port</li>
+    <li data-goto="18"><em>Part 5</em> · Strategy, calculator, sources</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">The system</div>
+  <h2>The six ports</h2>
+  <table>
+    <tr><th>Port</th><th>Ships</th><th>Attribute</th><th>Cycle</th><th>Per 4M shipment</th></tr>
+    <tr><td>Ngakanu</td><td>Tattoos</td><td>Str</td><td>1h49m</td><td>40 tattoos</td></tr>
+    <tr><td>Te Onui</td><td>Tattoos</td><td>Dex</td><td>2h26m</td><td>40 tattoos</td></tr>
+    <tr><td>Moti Aro</td><td>Tattoos</td><td>Int</td><td>2h37m</td><td>40 tattoos</td></tr>
+    <tr><td>Riben Fell</td><td>Runegrafts</td><td>Dex</td><td>1h47m</td><td>~9.6 runegrafts</td></tr>
+    <tr><td>Pondium</td><td>Runegrafts</td><td>Int</td><td>2h23m</td><td>~9.6 runegrafts</td></tr>
+    <tr><td>Kalguur</td><td>Runegrafts</td><td>Str</td><td>3h35m</td><td>~9.6 runegrafts</td></tr>
+  </table>
+  <p class="foot">A port pays once per cycle — per-hour income is rewards ÷ cycle. Moti Aro and Kalguur carry a
+  minimum 10% negative-event chance (0.945 EV multiplier, already applied everywhere in this deck).
+  Never hold a ship: a skipped departure deletes a full cycle of rewards.
+  Cargo type matters: crops return equipment; ore and bars return currency — we mostly care
+  about ore and bars.</p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">The system &middot; crops</div>
+  <h2>Crops: every crop earns the same value per hour</h2>
+  <div class="cols">
+    <table style="flex:0 0 auto">
+      <tr><th>Crop</th><th>Rate/plot/hr</th><th>Value each</th><th>Value/plot/hr</th></tr>
+      <tr><td>Wheat</td><td>1,890</td><td>12</td><td>22,680</td></tr>
+      <tr><td>Corn</td><td>1,512</td><td>15</td><td>22,680</td></tr>
+      <tr><td>Pumpkin</td><td>1,260</td><td>18</td><td>22,680</td></tr>
+      <tr><td>Orgourd</td><td>1,080</td><td>21</td><td>22,680</td></tr>
+      <tr><td>Blue Zanthimum</td><td>945</td><td>24</td><td>22,680</td></tr>
+    </table>
+    <div class="card">
+      <h3>The only decision that matters: which reward do you want</h3>
+      <p>Rate &times; value = <em>22,680 for every single crop</em> &mdash; shipment value per
+      hour is identical no matter what you plant. So crop choice never affects income;
+      pick whichever crop maps to the reward you actually want back.</p>
+      <p style="margin-top:1vh">6 plots = <em>136,080 value/hr</em>. Ship crops every cycle
+      in 100k multiples &mdash; there is no batching benefit.</p>
+      <p style="margin-top:1vh"><strong>Sending crops is basically free tattoos and runegrafts
+      every day:</strong> the plots grow whether you play or not &mdash; ~3.3M of shipment value
+      a day (~32 tattoos or ~8 runegrafts) for zero effort beyond loading the ship.</p>
+    </div>
+  </div>
+  <p class="foot">Crops ship as their own stream and return equipment, not currency &mdash; and ~29.4 hours
+  of 6-plot farming fills a 4M load, which is why maps, not crops, feed the fleet.</p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Runegraft yield</div>
+  <h2>Runegraft yield: ~2.4 per million shipment value</h2>
+  <div class="cols">
+    <table style="flex:0 0 auto">
+      <tr><th>Shipment</th><th>Got</th><th>Expected</th></tr>
+      <tr><td>400k</td><td>1</td><td>~0.96</td></tr>
+      <tr><td>450k</td><td>1</td><td>~1.08</td></tr>
+      <tr><td>4M</td><td>10</td><td>~9.6</td></tr>
+      <tr><td>4M</td><td>9</td><td>~9.6</td></tr>
+      <tr><td>8.5M <span style="color:var(--muted)">(wiki)</span></td><td>21</td><td>~20.4</td></tr>
+      <tr><td>43–50M <span style="color:var(--muted)">(wiki)</span></td><td>99</td><td>cap</td></tr>
+    </table>
+    <div class="chart-wrap" style="flex:1; min-width:440px">
+      <div class="legend"><span class="a">Our shipments (3.28)</span><span class="b">poewiki sample</span>
+        <span style="color:var(--muted)">– – ~2.4/1M, capped at 99</span></div>
+      <svg id="chartYield" viewBox="0 0 640 360" role="img" aria-label="Log-log scatter: runegrafts returned versus shipment value. All seven points sit on the 2.4 per million trend line, which caps at 99."></svg>
+    </div>
+  </div>
+  <p class="foot">Log–log scale. Every point — pre-3.28 wiki sample and our fresh 3.28 shipments alike —
+  sits on the same line. Past ~41M the line goes flat: 99 runegrafts is the hard cap.</p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Provenance</div>
+  <h2>Source of the 2.4/M rate</h2>
+  <div class="cols">
+    <table>
+      <tr><th>poewiki sample (pre-3.28)</th><th>Runegrafts</th><th>Implied rate</th></tr>
+      <tr><td>50 shipments × 25k value</td><td>5 total (avg 0.1)</td><td>not guaranteed</td></tr>
+      <tr><td>8.5M (315k Wheat + 315k Corn)</td><td>21, consistently</td><td>21 ÷ 8.5 = <em>2.47/M</em></td></tr>
+      <tr class="hl"><td>Large shipments, general</td><td>—</td><td><em>~2.4 per 1M non-dust value</em></td></tr>
+      <tr><td>43–50M</td><td>99, the hard cap</td><td>99 ÷ 2.4 → cap at ~41M</td></tr>
+    </table>
+    <div class="card">
+      <h3>Source & re-verification</h3>
+      <p>Community sample on the poewiki <em>Runegraft</em> page ("How to obtain"), flagged as
+      pre-3.28 — patch 3.28 changed shipment rewards, so we re-tested it: four 3.28 shipments
+      (400k, 450k, 4M, 4M) returned 1 / 1 / 10 / 9 vs 0.96 / 1.08 / 9.6 / 9.6 predicted.
+      <em>The rate survived the patch.</em></p>
+      <p style="margin-top:1vh">Linear in <em>non-dust</em> value only — port quotas and dust
+      have no effect on the count.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Runegraft pools</div>
+  <h2>Which runegrafts drop where, and what they're worth</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Pool</th><th>Runegrafts</th><th>Prices</th><th>Standout</th></tr>
+      <tr><td>Riben Fell (Dex)</td><td>8</td><td>26&ndash;30c</td><td>none &mdash; all commons</td></tr>
+      <tr class="hl"><td>Pondium (Int)</td><td>10</td><td>23&ndash;463c</td><td><em>Warp &mdash; 463c</em>, the priciest port-aligned runegraft by far</td></tr>
+      <tr><td>Kalguur (Str)</td><td>10</td><td>26&ndash;58c</td><td>Stability 58c</td></tr>
+      <tr><td>"Any" &mdash; every port</td><td>3</td><td>39&ndash;3,066c</td><td>Angler 3,066c &middot; Fortress 1,893c</td></tr>
+    </table>
+    <div class="card">
+      <h3>What the "Any" runegrafts are</h3>
+      <p>Each Kalguuran port ships only the runegrafts aligned to its attribute &mdash; except
+      three: <em>Angler, Fortress, and Gemcraft</em> have no port alignment and can arrive
+      from any of the three. They're also the expensive outliers &mdash; and whether they
+      actually drop from shipments at all is the Scenario A / B question coming up.</p>
+      <p style="margin-top:1vh">Among the port-locked runegrafts, <em>Warp at Pondium</em> is
+      the one exception to "everything is ~28c filler" &mdash; one Warp roughly every other
+      4M shipment is most of Pondium's income.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Drop weights · runegrafts</div>
+  <h2>Runegraft drop weights</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Tier (weight)</th><th>Share each</th><th>Members</th></tr>
+      <tr><td>30</td><td>~5.2%</td><td>12 commons (~28c each)</td></tr>
+      <tr class="hl"><td>20</td><td>~3.5%</td><td>8 incl. <em>Fortress 1,893c</em></td></tr>
+      <tr class="hl"><td>10</td><td>~1.7%</td><td>4 incl. <em>Warp 463c</em></td></tr>
+      <tr><td>3 / 2 / 1</td><td>&lt;0.6%</td><td>6 rares (mostly cheap!)</td></tr>
+      <tr><td>Angler</td><td>0 of 10,111</td><td>3,066c — never dropped once</td></tr>
+    </table>
+    <div class="card">
+      <h3>Only two runegrafts matter</h3>
+      <p><em>Fortress (1,893c)</em> and <em>Warp (463c)</em> carry nearly all shipment EV —
+      everything else that actually drops is ~28–60c filler. Fortress alone decides whether
+      runegraft shipping beats tattoos.</p>
+      <p style="margin-top:1vh">Weights: 30,333-rune community sample, confirmed by the
+      poewiki tier chart (same source). The market prices scarcity only at the top:
+      Stability is the rarest obtainable (weight 1) yet sells for 58c.</p>
+      <p style="margin-top:1vh"><a href="https://poe.ninja/poe1/economy/allflame/runegrafts"
+      target="_blank" rel="noopener">Live runegraft prices on poe.ninja &#8599;</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Drop weights · tattoos</div>
+  <h2>Tattoo drop weights and the Kitava ratio</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Tribe</th><th>χ² vs wiki ratio</th><th>Verdict</th></tr>
+      <tr><td>9 of 10 tribes (3:3:3:1:1)</td><td>0.4 – 7.8</td><td class="pos">fits</td></tr>
+      <tr class="hl"><td>Kitava @ wiki 4:2:2:2:1</td><td>20.6</td><td class="neg">rejected</td></tr>
+      <tr><td>Kitava @ fitted 3:6:3:1:3</td><td>0.38</td><td class="pos">fits</td></tr>
+    </table>
+    <div class="card">
+      <h3>60,940 vendored tattoos, re-analyzed</h3>
+      <p>The tell: Kitava Shaman appears 34% less often than the wiki ratio predicts
+      (108 seen vs 163 expected). Heart Eater is twice as common as printed.
+      The workbook carries <em>both scenarios</em> — they move port EV by only ~5%.
+      Journey tattoos: effectively never drop.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Runegraft scenarios</div>
+  <h2>Runegraft EV: two scenarios</h2>
+  <div class="legend"><span class="a">Scenario A: "Any" runegrafts drop (weighted)</span><span class="b">Scenario B: they don't (aligned pool only)</span></div>
+  <div class="chart-wrap"><svg id="chartAB" viewBox="0 0 900 300" role="img" aria-label="Grouped bar chart: gross chaos per hour for the three runegraft ports under scenario A versus scenario B. Scenario A is four to seven times higher."></svg></div>
+  <p class="foot">Gross c/hr per ship, risk-adjusted, 2026-08-08 prices. The weight sample came from
+  <em>runes</em>, not shipments — dock experience says the cross-port trio (Angler / Fortress / Gemcraft)
+  essentially never arrives by ship. If that's right, Scenario B is reality.</p>
+</section>
+
+<section class="slide">
+  <h1>Like &amp; subscribe</h1>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Costs</div>
+  <h2>Costs per 4M shipment</h2>
+  <div class="cols">
+    <div class="card"><h3>Thaumaturgic dust</h3>
+      <p>Must equal shipment value. At <em>15,000 dust / chaos</em> (editable in the workbook):
+      ~267c per 4M shipment. Fast ports burn it fastest per hour.</p></div>
+    <div class="card"><h3>Scarabs — the map bill</h3>
+      <p>~10 bar-maps fill a 4M load. Bill per map: 2× Kalguuran 2.74c + Enriching 1.39c +
+      <em>Refinement 79.81c</em> = <em>86.7c</em> → ~867c per shipment. Refinement is 92% of the bill
+      and up 46% this week. Strand maps themselves are free.</p></div>
+    <div class="card"><h3>What's NOT counted</h3>
+      <p>Map loot, gold, currency drops, quota credit — all ride on top. Full-cost numbers
+      are therefore the pessimistic floor: shipping as the <em>only</em> reason to map.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Mechanics · Thaumaturgic dust</div>
+  <h2>How Thaumaturgic dust works</h2>
+  <div class="cols">
+    <div class="chart-wrap" style="flex:1.4; min-width:460px">
+      <div class="legend"><span class="a">Full power — 1:1 with value sent</span><span class="b">Past the match — logarithmic trail-off</span></div>
+      <svg id="chartDust" viewBox="0 0 640 330" role="img" aria-label="Line chart: extra rewards versus dust sent, both as multiples of shipment value. Rises one-to-one until dust equals shipment value, then flattens logarithmically."></svg>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>How dust works</h3>
+      <p>Dust rides along with the shipment and boosts its rewards <em>as if you had sent
+      that much more resource value</em>. The boost is <em>linear, 1:1</em>, until the dust
+      matches the shipment's own value — a 4M shipment gets full power from its first
+      4M dust.</p>
+      <p style="margin-top:1vh">Past that match point, returns <em>trail off
+      logarithmically</em> — each extra million of dust buys less and less.</p>
+      <p style="margin-top:1vh"><em>Practical rule:</em> always send dust equal to shipment
+      value, rarely more. That's the ~267c per 4M shipment in the cost model
+      (15k dust / chaos).</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Results · Scenario A, middle weights</div>
+  <h2>Net chaos/hr by port — Scenario A (Any-runegrafts drop)</h2>
+  <div class="legend"><span class="a">Revenue/hr excl maps (incl dust)</span><span class="b">Full net (dust + scarabs)</span></div>
+  <div class="chart-wrap"><svg id="chartNetA" viewBox="0 0 900 330" role="img" aria-label="Grouped bar chart of six ports under scenario A: runegraft ports lead, Riben Fell highest revenue, Pondium highest full net."></svg></div>
+  <p class="foot">Per ship. Tattoo ports are identical in both scenarios — A/B only changes the runegraft
+  pools. Riben Fell leads on revenue (939) but Pondium wins once map costs count (544 vs 453):
+  its slower cycle burns the scarab bill ~34% slower.</p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Results · Scenario B, middle weights</div>
+  <h2>Net chaos/hr by port — Scenario B (Any-runegrafts don't drop)</h2>
+  <div class="legend"><span class="a">Revenue/hr excl maps (incl dust)</span><span class="b">Full net (dust + scarabs)</span></div>
+  <div class="chart-wrap"><svg id="chartNet" viewBox="0 0 900 330" role="img" aria-label="Grouped bar chart of six ports: revenue per hour excluding map costs, and full net including scarab bill. Moti Aro leads both; most ports go negative on full cost."></svg></div>
+  <p class="foot">Per ship. Under Scenario A instead (the spreadsheet's Optimistic column), Riben Fell
+  (~939 revenue / ~453 full) and Pondium (~908 / ~544) jump to the top — that branch is charted on
+  the scenarios slide. This chart is the world where Fortress never arrives by ship.</p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Decision</div>
+  <h2>Where to send the fleet</h2>
+  <ul class="tight">
+    <li><strong>Believe Scenario A</strong> (Any-runegrafts drop from ships) → <em>Pondium</em>.
+        On revenue it's a near-tie with Riben Fell (908 vs 939 c/hr), but once map costs count
+        Pondium is clearly ahead (544 vs 453) — its slower cycle burns the scarab bill ~34% slower.
+        Riben Fell wins only if you treat mapping as free.</li>
+    <li><strong>Believe Scenario B</strong> (they don't) → <em>Moti Aro</em>. ~380–410 c/hr revenue per ship;
+        the only port whose full-cost net never goes negative. Runegraft ports collapse to ≤115.</li>
+    <li><strong>Settle it cheaply:</strong> run ~20 Riben Fell / Pondium shipments and count Fortress arrivals.
+        Scenario A predicts one per ~15 runegrafts — zero across 200 runegrafts is loud evidence for B.</li>
+    <li><strong>Either way:</strong> ship every cycle, 4M + all surplus, reroll quotas to bars (15k gold),
+        and watch Arohongui Shaman (897c, weight 1) and Refinement (79.8c) — single items carrying whole verdicts.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Strategy summary</div>
+  <h2>The whole loop on one slide</h2>
+  <div class="cols">
+    <table style="flex:0 0 auto">
+      <tr><th>Mapping</th><th>Time</th><th>Value</th></tr>
+      <tr><td>1 Strand (bar map)</td><td>~3 min</td><td>~416k</td></tr>
+      <tr><td>~10 maps</td><td>~30 min</td><td>~4M = one shipment</td></tr>
+      <tr class="hl"><td>20 maps</td><td>1 hour</td><td>~8.3M = 2 shipments, a bit more with crops/stations</td></tr>
+    </table>
+    <div class="card"><h3>Scarabs — 86.7c per map</h3>
+      <p>2× <em>Kalguuran</em> (2.74c) — +2 ore deposits each ·
+      <em>Enriching</em> (1.39c) — +15% ore/bars per deposit ·
+      <em>Refinement</em> (79.81c) — deposits drop <em>bars instead of ore</em>, the keystone.
+      Skip Guarded Riches (gold is abundant, slows clears).</p></div>
+  </div>
+  <ul class="tight">
+    <li><strong>Ship:</strong> Moti Aro under Scenario B (the realistic one); Pondium if you believe
+        the Any-runegrafts drop or want runegrafts. Send every ship the moment it docks —
+        4M + all surplus, dust equal to value, reroll quotas to bars (15k gold).</li>
+    <li><strong>Quantity:</strong> grab all the map quantity you can — more quant means more
+        ore/bars per deposit, which is shipment value — as long as clears stay ~3 minutes.</li>
+    <li><strong>Atlas tree:</strong> invest in quantity, plus Tormented Spirits — the rarity gear
+        it drops disenchants into dust, offsetting the dust bill.</li>
+  </ul>
+  <p class="foot"><strong>The atlas tree and the spreadsheet are both linked in the description.</strong></p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">The tool</div>
+  <h2>The shipping calculator</h2>
+  <p class="big">Everything in this deck lives in one spreadsheet — and it tells you
+  the best place to ship <em>right now</em>.</p>
+  <div class="cols">
+    <div class="card"><h3>Everything is in it</h3>
+      <p>All six ports · both runegraft scenarios · both Kitava weight ratios ·
+      measured cycle times · the 10% event risk · dust and scarab costs with
+      editable inputs (dust rate, maps per shipment, price per map).</p></div>
+    <div class="card"><h3>Prices refresh themselves</h3>
+      <p>A script pulls fresh poe.ninja exchange prices every day — tattoos,
+      runegrafts, and the scarab bill. Every average, EV, and cost recalculates
+      the moment new prices land.</p></div>
+    <div class="card"><h3>One cell answers the question</h3>
+      <p>The <em>BEST PORT</em> block re-ranks all six ports per scenario on
+      today's prices — no reading required. Every number traces to a cited
+      source on the Sources tab.</p></div>
+  </div>
+  <p class="foot"><strong>Free copy — link in the description.</strong> File &gt; Make a copy to get your own
+  editable version with the inputs unlocked.</p>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Sources</div>
+  <h2>I hope this helped you</h2>
+  <ul class="tight" style="font-size: 0.9em">
+    <li>poe.ninja Currency Exchange API — all prices (executed trades, Allflame SC), snapshots 2026-08-08</li>
+    <li>poewiki: Runegraft · Tattoo · Kingsmarch — pools, port alignment, limits, tier charts</li>
+    <li>r/pathofexile — runegraft weights (30,333 runes) · 60k tattoo vendor sample · 11-hour farm sample</li>
+    <li>sirgog — "POE 1 Shipping Guide In 3.28" (YouTube)</li>
+    <li>poe-disenchant-tool.vercel.app — live dust/chaos rates</li>
+    <li>Own measurements — port cycle times, runegraft yields, event risk, smelter setup</li>
+  </ul>
+  <p class="foot">Workbook with live formulas, editable inputs & auto-refresh script:
+  tattoo-runegraft-prices.xlsx · refresh_prices.gs (Google Sheets deploy). Built 2026-08-08.</p>
+</section>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">&#8592;</button>
+  <span><span id="cur">1</span> / <span id="tot">10</span></span>
+  <button id="next" aria-label="Next slide">&#8594;</button>
+</div>
+<div class="hint">navigate with the arrow buttons or ← → keys · L = laser pointer · G = green screen</div>
+<canvas id="laser"></canvas>
+
+<script>
+(function () {
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  function groupedBars(svgId, cats, sA, sB, yMin, yMax, ticks) {
+    const svg = document.getElementById(svgId);
+    const W = 900, H = +svg.getAttribute('viewBox').split(' ')[3];
+    const M = { top: 14, right: 16, bottom: 34, left: 56 };
+    const iw = W - M.left - M.right, ih = H - M.top - M.bottom;
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (t, a) => { const n = document.createElementNS(NS, t);
+      for (const k in a) n.setAttribute(k, a[k]); svg.appendChild(n); return n; };
+    const Y = v => M.top + ih - (v - yMin) / (yMax - yMin) * ih;
+    ticks.forEach(t => {
+      el('line', { x1: M.left, x2: M.left + iw, y1: Y(t), y2: Y(t),
+                   stroke: t === 0 ? css('--muted') : css('--grid'), 'stroke-width': 1 });
+      const txt = el('text', { x: M.left - 8, y: Y(t) + 4, 'text-anchor': 'end',
+                               fill: css('--muted'), 'font-size': 13 });
+      txt.textContent = t.toLocaleString();
+    });
+    const bw = iw / cats.length;
+    cats.forEach((c, i) => {
+      const x0 = M.left + i * bw;
+      const bars = [[sA[i], css('--blue')], [sB[i], css('--orange')]];
+      bars.forEach(([v, color], j) => {
+        const w = bw * 0.28, x = x0 + bw * 0.20 + j * (w + 4);
+        const y0 = Y(0), y1 = Y(v);
+        const top = Math.min(y0, y1), h = Math.max(Math.abs(y0 - y1), 1);
+        el('rect', { x, y: top, width: w, height: h, fill: color, rx: 3 });
+        const lab = el('text', { x: x + w / 2, y: v >= 0 ? top - 6 : top + h + 15,
+          'text-anchor': 'middle', fill: css('--ink-2'), 'font-size': 13, 'font-weight': 600 });
+        lab.textContent = Math.round(v).toLocaleString();
+      });
+      const name = el('text', { x: x0 + bw / 2, y: H - 8, 'text-anchor': 'middle',
+                                fill: css('--ink-2'), 'font-size': 14 });
+      name.textContent = c;
+    });
+  }
+
+  (function yieldScatter() {
+    const svg = document.getElementById('chartYield');
+    const W = 640, H = 360;
+    const M = { top: 16, right: 20, bottom: 42, left: 46 };
+    const iw = W - M.left - M.right, ih = H - M.top - M.bottom;
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (t, a) => { const n = document.createElementNS(NS, t);
+      for (const k in a) n.setAttribute(k, a[k]); svg.appendChild(n); return n; };
+    const xD = [4, 8], yD = [Math.log10(0.05), Math.log10(170)];
+    const X = v => M.left + (Math.log10(v) - xD[0]) / (xD[1] - xD[0]) * iw;
+    const Y = r => M.top + ih - (Math.log10(r) - yD[0]) / (yD[1] - yD[0]) * ih;
+    [0.1, 1, 10, 100].forEach(t => {
+      el('line', { x1: M.left, x2: M.left + iw, y1: Y(t), y2: Y(t), stroke: css('--grid') });
+      el('text', { x: M.left - 7, y: Y(t) + 4, 'text-anchor': 'end', fill: css('--muted'),
+                   'font-size': 12 }).textContent = t;
+    });
+    [[1e4,'10k'],[1e5,'100k'],[1e6,'1M'],[1e7,'10M'],[1e8,'100M']].forEach(([t, lab]) => {
+      el('line', { x1: X(t), x2: X(t), y1: M.top, y2: M.top + ih, stroke: css('--grid') });
+      el('text', { x: X(t), y: M.top + ih + 18, 'text-anchor': 'middle', fill: css('--muted'),
+                   'font-size': 12 }).textContent = lab;
+    });
+    el('text', { x: M.left + iw / 2, y: H - 6, 'text-anchor': 'middle', fill: css('--ink-2'),
+                 'font-size': 13 }).textContent = 'Shipment value (log)';
+    // trend: r = 2.4 * v/1M up to cap 99, then flat
+    const vLow = Math.pow(10, yD[0]) / 2.4 * 1e6, vCap = 99 / 2.4 * 1e6;
+    el('line', { x1: X(vLow), y1: Y(Math.pow(10, yD[0])), x2: X(vCap), y2: Y(99),
+                 stroke: css('--muted'), 'stroke-width': 2, 'stroke-dasharray': '6 5' });
+    el('line', { x1: X(vCap), y1: Y(99), x2: M.left + iw, y2: Y(99),
+                 stroke: css('--muted'), 'stroke-width': 2, 'stroke-dasharray': '2 4' });
+    const pts = [
+      [25e3, 0.1, 'b'], [400e3, 1, 'a'], [450e3, 1, 'a'],
+      [4e6, 10, 'a'], [4e6, 9, 'a'], [8.5e6, 21, 'b'], [46.5e6, 99, 'b'],
+    ];
+    el('line', { x1: X(43e6), x2: X(50e6), y1: Y(99), y2: Y(99),
+                 stroke: css('--orange'), 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+    pts.forEach(([v, r, s]) => {
+      el('circle', { cx: X(v), cy: Y(r), r: 7, fill: css('--surface') });
+      el('circle', { cx: X(v), cy: Y(r), r: 5,
+                     fill: s === 'a' ? css('--blue') : css('--orange') });
+    });
+    el('text', { x: X(46.5e6), y: Y(99) - 12, 'text-anchor': 'middle', fill: css('--ink-2'),
+                 'font-size': 12.5, 'font-weight': 600 }).textContent = '99 (cap)';
+    el('text', { x: X(4e6) + 12, y: Y(10) + 4, fill: css('--ink-2'),
+                 'font-size': 12.5, 'font-weight': 600 }).textContent = '10 & 9';
+  })();
+
+  (function dustChart() {
+    const svg = document.getElementById('chartDust');
+    const W = 640, H = 330;
+    const M = { top: 18, right: 22, bottom: 46, left: 52 };
+    const iw = W - M.left - M.right, ih = H - M.top - M.bottom;
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (t, a) => { const n = document.createElementNS(NS, t);
+      for (const k in a) n.setAttribute(k, a[k]); svg.appendChild(n); return n; };
+    const xMax = 4, yMax = 1.7;
+    const X = v => M.left + v / xMax * iw;
+    const Y = v => M.top + ih - v / yMax * ih;
+    [0.5, 1, 1.5].forEach(t => {
+      el('line', { x1: M.left, x2: M.left + iw, y1: Y(t), y2: Y(t), stroke: css('--grid') });
+      el('text', { x: M.left - 8, y: Y(t) + 4, 'text-anchor': 'end', fill: css('--muted'),
+                   'font-size': 12 }).textContent = t + 'x';
+    });
+    [1, 2, 3, 4].forEach(t => {
+      el('line', { x1: X(t), x2: X(t), y1: M.top, y2: M.top + ih, stroke: css('--grid') });
+      el('text', { x: X(t), y: M.top + ih + 18, 'text-anchor': 'middle', fill: css('--muted'),
+                   'font-size': 12 }).textContent = t + 'x';
+    });
+    el('line', { x1: M.left, x2: M.left + iw, y1: Y(0), y2: Y(0), stroke: css('--muted') });
+    el('text', { x: M.left + iw / 2, y: H - 8, 'text-anchor': 'middle', fill: css('--ink-2'),
+                 'font-size': 13 }).textContent = 'Dust sent (x shipment value)';
+    const yt = el('text', { x: 14, y: M.top + ih / 2, 'text-anchor': 'middle',
+                            fill: css('--ink-2'), 'font-size': 13 });
+    yt.setAttribute('transform', `rotate(-90 14 ${M.top + ih / 2})`);
+    yt.textContent = 'Extra rewards (x shipment value)';
+    // linear segment 0 -> 1 (full power)
+    el('line', { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1),
+                 stroke: css('--blue'), 'stroke-width': 3, 'stroke-linecap': 'round' });
+    // logarithmic tail past the match point
+    let d = '';
+    for (let x = 1; x <= xMax + 0.001; x += 0.1) {
+      const y = 1 + 0.35 * Math.log(x);
+      d += (d ? 'L' : 'M') + X(x).toFixed(1) + ',' + Y(y).toFixed(1);
+    }
+    el('path', { d, fill: 'none', stroke: css('--orange'), 'stroke-width': 3,
+                 'stroke-linecap': 'round' });
+    // match point marker
+    el('line', { x1: X(1), x2: X(1), y1: Y(0), y2: Y(1), stroke: css('--accent'),
+                 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+    el('circle', { cx: X(1), cy: Y(1), r: 7, fill: css('--surface') });
+    el('circle', { cx: X(1), cy: Y(1), r: 5, fill: css('--accent') });
+    el('text', { x: X(1) + 10, y: Y(1) - 12, fill: css('--accent'), 'font-size': 13,
+                 'font-weight': 650 }).textContent = 'match point: dust = shipment value';
+    el('text', { x: X(2.6), y: Y(1 + 0.35 * Math.log(2.6)) + 22, fill: css('--muted'),
+                 'font-size': 12.5 }).textContent = 'each extra million buys less and less';
+  })();
+
+  groupedBars('chartAB',
+    ['Riben Fell', 'Pondium', 'Kalguur'],
+    [1089, 1020, 509], [152, 227, 72], 0, 1200, [0, 300, 600, 900, 1200]);
+
+  groupedBars('chartNet',
+    ['Ngakanu', 'Te Onui', 'Moti Aro', 'Riben Fell', 'Pondium', 'Kalguur'],
+    [216, 197, 408, 2, 115, -3], [-261, -159, 77, -484, -249, -244],
+    -550, 500, [-500, -250, 0, 250, 500]);
+
+  groupedBars('chartNetA',
+    ['Ngakanu', 'Te Onui', 'Moti Aro', 'Riben Fell', 'Pondium', 'Kalguur'],
+    [216, 197, 408, 939, 908, 434], [-261, -159, 77, 453, 544, 193],
+    -550, 1050, [-500, -250, 0, 250, 500, 750, 1000]);
+
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('tot').textContent = slides.length;
+  let cur = 0;
+  function go(n) {
+    cur = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    document.getElementById('cur').textContent = cur + 1;
+    history.replaceState(null, '', '#' + (cur + 1));
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === slides.length - 1;
+  }
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= slides.length) go(h - 1);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { go(cur + 1); e.preventDefault(); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { go(cur - 1); e.preventDefault(); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(slides.length - 1);
+  });
+  addEventListener('click', e => {
+    const jump = e.target.closest('[data-goto]');
+    if (jump) go(+jump.dataset.goto - 1);
+  });
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  prev.addEventListener('click', () => go(cur - 1));
+  next.addEventListener('click', () => go(cur + 1));
+
+  // laser pointer: toggle with L — red dot + trail that fades behind the cursor
+  const laser = document.getElementById('laser');
+  const lctx = laser.getContext('2d');
+  const TRAIL_MS = 420;
+  let laserOn = false, trail = [], rafId = null;
+  function sizeLaser() {
+    laser.width = innerWidth * devicePixelRatio;
+    laser.height = innerHeight * devicePixelRatio;
+    lctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  addEventListener('resize', sizeLaser);
+  addEventListener('mousemove', e => {
+    if (laserOn) trail.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  });
+  function drawLaser() {
+    const now = performance.now();
+    trail = trail.filter(p => now - p.t < TRAIL_MS);
+    lctx.clearRect(0, 0, innerWidth, innerHeight);
+    lctx.lineCap = 'round';
+    lctx.lineJoin = 'round';
+    for (let i = 1; i < trail.length; i++) {
+      const age = (now - trail[i].t) / TRAIL_MS;      // 0 fresh -> 1 gone
+      lctx.strokeStyle = `rgba(255, 45, 32, ${(1 - age) * 0.85})`;
+      lctx.lineWidth = 7 * (1 - age) + 1;
+      lctx.beginPath();
+      lctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+      lctx.lineTo(trail[i].x, trail[i].y);
+      lctx.stroke();
+    }
+    const tip = trail[trail.length - 1];
+    if (tip) {
+      lctx.shadowColor = 'rgba(255, 45, 32, 0.9)';
+      lctx.shadowBlur = 18;
+      lctx.fillStyle = '#ff2d20';
+      lctx.beginPath();
+      lctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2);
+      lctx.fill();
+      lctx.shadowBlur = 0;
+    }
+    rafId = laserOn ? requestAnimationFrame(drawLaser) : null;
+  }
+  function toggleLaser() {
+    laserOn = !laserOn;
+    document.body.classList.toggle('laser-on', laserOn);
+    trail = [];
+    if (laserOn) { sizeLaser(); drawLaser(); }
+    else if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  }
+  addEventListener('keydown', e => {
+    if (e.key === 'l' || e.key === 'L') toggleLaser();
+    if (e.key === 'g' || e.key === 'G') document.body.classList.toggle('chroma');
+  });
+})();
+</script>
+</body>
+</html>
